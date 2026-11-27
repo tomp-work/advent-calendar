@@ -1,0 +1,305 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Christmas Advent Calendar</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: 'Trebuchet MS', sans-serif;
+    background: linear-gradient(135deg, #092f26, #145c40);
+    color: white;
+    text-align: center;
+    padding: 30px 15px;
+    overflow-x: hidden;
+}
+
+h1 {
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: #ffd76a;
+    margin-bottom: 10px;
+    text-shadow: 2px 3px 5px #000;
+}
+
+.subtitle {
+    font-size: 1.1rem;
+    margin-bottom: 12px;
+}
+
+.countdown {
+    color: #ffe5a0;
+    margin-bottom: 30px;
+    font-size: 1.1rem;
+}
+
+.calendar {
+    max-width: 850px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
+
+.door {
+    position: relative;
+    aspect-ratio: 1;
+    border: 3px solid #f5d68b;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #bd2828, #851717);
+    box-shadow: 0 5px 10px #0006;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: transform 0.3s, background 0.3s;
+    overflow: hidden;
+}
+
+.door:hover:not(.opened):not(.locked) {
+    transform: translateY(-5px) scale(1.03);
+    background: #e34b37;
+}
+
+.door-number {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #ffe9ad;
+}
+
+.door-emoji {
+    font-size: clamp(2rem, 7vw, 3.5rem);
+    display: none;
+}
+
+.door.opened {
+    background: linear-gradient(145deg, #fff0bd, #f4d78b);
+    border-color: #fff;
+    cursor: default;
+}
+
+.door.opened .door-number {
+    color: #8b2920;
+}
+
+.door.opened .door-emoji {
+    display: block;
+    animation: pop 0.5s ease;
+}
+
+.door.opened::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #fff3;
+    pointer-events: none;
+}
+
+.door.locked {
+    background: #555b58;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.door.locked:hover {
+    transform: none;
+}
+
+.lock {
+    font-size: 1.6rem;
+}
+
+@keyframes pop {
+    0% {
+        transform: scale(0);
+    }
+    70% {
+        transform: scale(1.3);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.footer {
+    margin-top: 35px;
+    font-size: 1.3rem;
+    color: #ffd76a;
+}
+
+.snowflake {
+    position: fixed;
+    top: -20px;
+    color: white;
+    pointer-events: none;
+    animation: fall linear infinite;
+    z-index: -1;
+}
+
+@keyframes fall {
+    to {
+        transform: translateY(110vh) rotate(360deg);
+    }
+}
+
+@media (min-width: 650px) {
+    .calendar {
+        grid-template-columns: repeat(6, 1fr);
+    }
+}
+
+@media (max-width: 380px) {
+    .calendar {
+        gap: 7px;
+    }
+
+    .door-number {
+        font-size: 1rem;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎄 Christmas Advent Calendar 🎄</h1>
+
+<div class="subtitle">
+    A little Christmas surprise every day!
+</div>
+
+<div class="countdown" id="countdown"></div>
+
+<div class="calendar" id="calendar"></div>
+
+<div class="footer">
+    ⭐ Merry Christmas! ⭐
+</div>
+
+<script>
+
+// Emoji surprises for each day
+const surprises = [
+    "🎅", "🎄", "🎁", "⛄",
+    "🦌", "🔔", "🍭", "⭐",
+    "❄️", "🧦", "🍪", "🥛",
+    "🕯️", "🎶", "🛷", "🧸",
+    "🍬", "🌟", "🎀", "🏠",
+    "🦌", "🎅", "🎁", "🎄"
+];
+
+const calendar = document.getElementById("calendar");
+
+// Use December of the current year
+const today = new Date();
+const year = today.getFullYear();
+
+const currentDay =
+    today.getMonth() === 11
+        ? today.getDate()
+        : today.getMonth() > 11
+            ? 24
+            : 0;
+
+// Create all 24 doors
+for (let day = 1; day <= 24; day++) {
+
+    const door = document.createElement("div");
+    door.className = "door";
+    door.dataset.day = day;
+
+    const number = document.createElement("span");
+    number.className = "door-number";
+    number.textContent = day;
+
+    const emoji = document.createElement("span");
+    emoji.className = "door-emoji";
+    emoji.textContent = surprises[day - 1];
+
+    const isOpened =
+        localStorage.getItem("advent-" + year + "-" + day) === "true";
+
+    if (isOpened) {
+        door.classList.add("opened");
+    } else if (day > currentDay) {
+        door.classList.add("locked");
+    }
+
+    door.appendChild(number);
+    door.appendChild(emoji);
+
+    door.addEventListener("click", () => {
+
+        if (door.classList.contains("opened")) {
+            return;
+        }
+
+        if (day > currentDay) {
+            alert("🎄 Not yet! Come back on December " + day + "!");
+            return;
+        }
+
+        door.classList.add("opened");
+
+        localStorage.setItem(
+            "advent-" + year + "-" + day,
+            "true"
+        );
+
+    });
+
+    calendar.appendChild(door);
+}
+
+// Countdown message
+function updateCountdown() {
+
+    const now = new Date();
+    let christmas = new Date(year, 11, 25);
+
+    if (now > christmas) {
+        christmas = new Date(year + 1, 11, 25);
+    }
+
+    const days = Math.ceil(
+        (christmas - now) / (1000 * 60 * 60 * 24)
+    );
+
+    document.getElementById("countdown").textContent =
+        days + " days until Christmas! 🎅";
+}
+
+updateCountdown();
+
+// Falling snow effect
+function createSnowflake() {
+
+    const snow = document.createElement("div");
+    snow.className = "snowflake";
+    snow.textContent = "❄";
+
+    snow.style.left = Math.random() * 100 + "vw";
+    snow.style.fontSize = (10 + Math.random() * 20) + "px";
+    snow.style.animationDuration = (5 + Math.random() * 8) + "s";
+
+    document.body.appendChild(snow);
+
+    setTimeout(() => snow.remove(), 13000);
+}
+
+setInterval(createSnowflake, 400);
+
+</script>
+
+</body>
+</html>
